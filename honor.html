@@ -10,77 +10,81 @@
 <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
 <style>
   * { box-sizing: border-box; }
-  :root { --page: #ffffff; --ink: #4a3f35; --ink-soft: #8a7d6e; --cork: #d9b48a; --cork-dot: #b98f62; --paper: #fffdf5; }
+  :root { --page: #ffffff; --ink: #4a3f35; --ink-soft: #8a7d6e; --cork: #d9b48a; --cork-dot: #b98f62; }
   @media (prefers-color-scheme: dark) { :root { --page: #191919; } }
   html, body { margin: 0; height: 100%; background: var(--page); overflow: hidden; }
   body { font-family: "LXGW WenKai TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: var(--ink); padding: 8px; }
 
   /* 布告欄：木框＋軟木塞 */
-  .board { position: relative; height: 100%; border-radius: 10px; padding: 46px 16px 22px;
+  .board { position: relative; height: 100%; border-radius: 10px; padding: 46px 0 16px;
     background-color: var(--cork);
-    background-image:
-      radial-gradient(var(--cork-dot) 1px, transparent 1.4px),
-      radial-gradient(rgba(255,255,255,.25) 1px, transparent 1.3px);
+    background-image: radial-gradient(var(--cork-dot) 1px, transparent 1.4px), radial-gradient(rgba(255,255,255,.25) 1px, transparent 1.3px);
     background-size: 9px 9px, 13px 13px; background-position: 0 0, 4px 6px; }
-  svg.deco { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-
-  /* 上方的標題紙條 */
-  .banner { position: absolute; top: 4px; left: 50%; transform: translateX(-50%) rotate(-1.5deg); z-index: 3;
+  svg.deco { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 4; }
+  .banner { position: absolute; top: 4px; left: 50%; transform: translateX(-50%) rotate(-1.5deg); z-index: 5;
     padding: 6px 30px 5px; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .banner svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; }
   .cup { width: 24px; height: 22px; overflow: visible; }
 
-  /* 獎狀牆 */
-  .wall { position: relative; height: 100%; }
-  .page { position: absolute; inset: 0; display: grid; gap: 14px 12px; align-content: start; justify-content: center;
-    transition: opacity .6s ease; }
-  .page.hide { opacity: 0; pointer-events: none; }
+  /* 可左右滑的照片列 */
+  .track { position: relative; height: 100%; margin: 0 13px; display: flex; gap: 22px; padding: 14px 30px 8px; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .track::-webkit-scrollbar { display: none; }
+  .track::after { content: ''; flex: 0 0 18px; }   /* 最右邊留白 */
 
-  .cert { position: relative; width: var(--cw); height: var(--ch); padding: 15px 10px 8px; text-align: center;
-    transform: rotate(var(--rot)); transition: transform .2s; }
-  .cert:hover { transform: rotate(0deg) scale(1.06); z-index: 5; }
-  .cert svg.paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0;
-    filter: drop-shadow(2px 3px 0 rgba(74,63,53,.25)); }
-  .cert > *:not(svg) { position: relative; z-index: 1; }
-  .cert .head { font-size: 13px; font-weight: 700; color: #c2410c; letter-spacing: 6px; margin-right: -6px; line-height: 1.2; }
-  .cert .title { font-size: 14px; font-weight: 700; line-height: 1.3; margin-top: 3px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .cert .who { font-size: 14px; margin-top: 3px; padding: 0 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cert .date { position: absolute; left: 10px; bottom: 7px; font-size: 11.5px; color: var(--ink-soft); }
-  .cert svg.seal { position: absolute; right: 6px; bottom: 4px; width: 26px; height: 26px; overflow: visible; }
-  .cert svg.pin { position: absolute; top: -9px; left: 50%; margin-left: -9px; width: 18px; height: 18px; overflow: visible; z-index: 2; }
+  .track { align-items: stretch; padding: 10px 0 6px !important; gap: 0 !important; }
+  .track::after { display: none; }
+  .pg { flex: 0 0 100%; height: 100%; scroll-snap-align: start; display: grid; place-content: center; gap: var(--gy, 16px) var(--gx, 18px); }
+  .card { position: relative; width: var(--w, 360px); height: var(--h, 240px); scroll-snap-align: center;
+    padding: 6px; display: flex; transform: rotate(var(--rot)); transition: transform .2s; cursor: zoom-in; }
+  .card:hover { transform: rotate(0deg) scale(1.03); z-index: 3; }
+  .card svg.paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; filter: drop-shadow(3px 4px 0 rgba(74,63,53,.28)); }
+  .card > *:not(svg) { position: relative; z-index: 1; }
+  .card svg.pin { position: absolute; top: -8px; left: 50%; margin-left: -8px; width: 16px; height: 16px; overflow: visible; z-index: 2; }
+  .photo { flex: 1; min-height: 0; min-width: 0; background: #e9e2d4 center / cover no-repeat; border: 1px solid rgba(74,63,53,.25); }
 
-  .dots { position: absolute; left: 0; right: 0; bottom: 5px; display: flex; justify-content: center; gap: 6px; z-index: 3; }
-  .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(74,63,53,.3); cursor: pointer; }
-  .dots i.on { background: var(--ink); }
-  .empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; font-weight: 700; color: #6b4f33; }
+
+  /* 左右箭頭 */
+  .nav { position: absolute; top: 50%; width: 34px; height: 34px; margin-top: -2px; z-index: 6; border: 0; background: none; cursor: pointer; padding: 0; }
+  .nav svg { width: 100%; height: 100%; overflow: visible; }
+  #prev { left: 14px; } #next { right: 14px; }
+  .nav[disabled] { opacity: .25; cursor: default; }
+
+  /* 放大檢視 */
+  .zoom { position: fixed; inset: 0; z-index: 20; background: rgba(25,20,15,.88); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 14px; color: #fff; }
+  .zoom.on { display: flex; }
+  .zoom img { max-width: 100%; max-height: calc(100% - 30px); border: 6px solid #fff; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+  .zoom .x { position: absolute; top: 8px; right: 14px; font-size: 26px; background: none; border: 0; color: #fff; cursor: pointer; }
+  .empty { display: grid; place-items: center; width: 100%; font-size: 17px; font-weight: 700; color: #6b4f33; }
 </style>
 </head>
 <body>
   <div class="board" id="board">
     <svg class="deco" id="frame"></svg>
-    <div class="banner" id="banner"><svg class="bg" id="bannerBg"></svg><svg class="cup" id="cup" viewBox="0 0 28 26"></svg>榮譽榜</div>
-    <div class="wall" id="wall"><div class="empty">擦亮獎盃中…</div></div>
-    <div class="dots" id="dots"></div>
+    <div class="banner"><svg class="bg" id="bannerBg"></svg><svg class="cup" id="cup" viewBox="0 0 28 26"></svg>榮譽榜</div>
+    <div class="track" id="track"><div class="empty">擦亮獎盃中…</div></div>
+    <button class="nav" id="prev" type="button" aria-label="上一張"><svg id="prevSvg" viewBox="0 0 34 34"></svg></button>
+    <button class="nav" id="next" type="button" aria-label="下一張"><svg id="nextSvg" viewBox="0 0 34 34"></svg></button>
   </div>
+  <div class="zoom" id="zoom"><button class="x" id="zx" type="button">✕</button><img id="zimg" alt=""></div>
 
 <script>
   const API = "https://script.google.com/macros/s/AKfycbx3aOZR4hNGWYoxNswA_JaSoQTq4S6nRQVVDPy_Ze05wUfZkpZI3Y_HoBzoHwAuzqPL/exec?view=honor-json";
-  const SECONDS = 6;                       // 獎狀多於一頁時，每幾秒換一頁
+  const SECONDS = 5;                      // 自動滑到下一張的秒數（0 = 不自動）
   const INK = '#4a3f35';
-  const SEAL = { '金牌': '#facc15', '銀牌': '#cbd5e1', '銅牌': '#f59e0b', '佳作': '#93c5fd', '其他': '#86efac' };
   const PINS = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899'];
-  const PAPERS = ['#fffdf5', '#fff7e0', '#fdf2f8', '#f0f9ff', '#f7fee7'];
 
   const $ = id => document.getElementById(id);
-  let data = [], pages = [], cur = 0, timer = null, seed = 3, paused = false;
+  const track = $('track');
+  let data = [], cards = [], seed = 3, timer = null, hold = false;
 
   function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; }
   function svgEl(cls, w, h) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); if (w) s.setAttribute('viewBox', '0 0 ' + w + ' ' + h); return s; }
   function clear(s) { while (s.firstChild) s.removeChild(s.firstChild); }
   function opts(x) { return Object.assign({ stroke: INK, strokeWidth: 1.4, roughness: 1.4, bowing: 1.2, seed: seed++ }, x || {}); }
+  function md(d) { if (!d) return ''; const p = d.split('-'); return (+p[1]) + '/' + (+p[2]); }
 
-  // ---------- 外框、標題 ----------
+  // ---------- 外框、標題、箭頭 ----------
   function drawFrame() {
     seed = 3;
     let s = $('frame'), r = s.getBoundingClientRect(); clear(s); let g = rough.svg(s);
@@ -88,104 +92,132 @@
     s.appendChild(g.rectangle(1, 1, r.width - 2, r.height - 2, opts({ strokeWidth: 1.6, roughness: 1.6 })));
     s.appendChild(g.rectangle(9, 9, r.width - 18, r.height - 18, opts({ strokeWidth: 1.1, roughness: 1.6 })));
     s = $('bannerBg'); r = s.getBoundingClientRect(); clear(s); g = rough.svg(s);
-    s.appendChild(g.rectangle(1, 1, r.width - 2, r.height - 2,
-      opts({ fill: '#fde68a', fillStyle: 'hachure', hachureGap: 6, fillWeight: 0.9, hachureAngle: -40, strokeWidth: 1.5 })));
+    s.appendChild(g.rectangle(1, 1, r.width - 2, r.height - 2, opts({ fill: '#fde68a', fillStyle: 'hachure', hachureGap: 6, fillWeight: 0.9, hachureAngle: -40, strokeWidth: 1.5 })));
     s.appendChild(g.circle(10, r.height / 2, 7, opts({ fill: '#ef4444', fillStyle: 'solid', strokeWidth: 1, roughness: 0.6 })));
     s.appendChild(g.circle(r.width - 10, r.height / 2, 7, opts({ fill: '#3b82f6', fillStyle: 'solid', strokeWidth: 1, roughness: 0.6 })));
     s = $('cup'); clear(s); g = rough.svg(s);
-    s.appendChild(g.path('M7 3 H21 V9 C21 14 17 17 14 17 C11 17 7 14 7 9 Z',
-      opts({ fill: '#facc15', fillStyle: 'hachure', hachureGap: 2.6, fillWeight: 1, strokeWidth: 1.4, roughness: 1 })));
+    s.appendChild(g.path('M7 3 H21 V9 C21 14 17 17 14 17 C11 17 7 14 7 9 Z', opts({ fill: '#facc15', fillStyle: 'hachure', hachureGap: 2.6, fillWeight: 1, strokeWidth: 1.4, roughness: 1 })));
     s.appendChild(g.arc(7, 8, 8, 8, Math.PI / 2, Math.PI * 3 / 2, false, opts({ strokeWidth: 1.3, roughness: 0.7 })));
     s.appendChild(g.arc(21, 8, 8, 8, -Math.PI / 2, Math.PI / 2, false, opts({ strokeWidth: 1.3, roughness: 0.7 })));
     s.appendChild(g.line(14, 17, 14, 21, opts({ strokeWidth: 1.5, roughness: 0.6 })));
     s.appendChild(g.rectangle(9, 21, 10, 3.5, opts({ fill: '#fdba74', fillStyle: 'solid', strokeWidth: 1.2, roughness: 0.8 })));
+    [['prevSvg', 'M20 9 L12 17 L20 25'], ['nextSvg', 'M14 9 L22 17 L14 25']].forEach(([id, d]) => {
+      const a = $(id); clear(a); const ag = rough.svg(a);
+      a.appendChild(ag.circle(17, 17, 30, opts({ fill: '#fffdf5', fillStyle: 'solid', strokeWidth: 1.5, roughness: 1.1 })));
+      a.appendChild(ag.path(d, opts({ strokeWidth: 2.2, roughness: 0.8 })));
+    });
   }
 
-  // ---------- 一張小獎狀 ----------
-  function makeCert(h, i, cw, ch) {
-    const c = el('div', 'cert'); c.title = h.title + (h.student ? '\n' + h.student : '');
+  // ---------- 一張照片卡（只有照片＋白邊＋圖釘）----------
+  function makeCard(h, i) {
+    const c = el('div', 'card');
     c.style.setProperty('--rot', (((i * 37) % 7) - 3) * 0.9 + 'deg');
-    const paper = svgEl('paper'), pin = svgEl('pin', 18, 18), seal = svgEl('seal', 26, 26);
+    const paper = svgEl('paper'), pin = svgEl('pin', 20, 20);
     c.appendChild(paper); c.appendChild(pin);
-    c.appendChild(el('div', 'head', '獎狀'));
-    c.appendChild(el('div', 'title', h.title));
-    if (h.student) c.appendChild(el('div', 'who', h.student));
-    if (h.date) { const p = h.date.split('-'); c.appendChild(el('div', 'date', (+p[1]) + '/' + (+p[2]))); }
-    c.appendChild(seal);
+    const ph = el('div', 'photo'); ph.style.backgroundImage = 'url("' + h.photo.replace(/"/g, '%22') + '")'; c.appendChild(ph);
     c._draw = () => {
       seed = 50 + i * 9;
+      const w = c.offsetWidth, hh = c.offsetHeight;
+      paper.setAttribute('viewBox', '0 0 ' + w + ' ' + hh);
       clear(paper); let g = rough.svg(paper);
-      paper.setAttribute('viewBox', '0 0 ' + cw + ' ' + ch);
-      paper.appendChild(g.rectangle(2, 2, cw - 4, ch - 4, opts({ fill: PAPERS[i % PAPERS.length], fillStyle: 'solid', strokeWidth: 1.3, roughness: 1.1 })));
-      paper.appendChild(g.rectangle(7, 7, cw - 14, ch - 14, opts({ stroke: '#d97706', strokeWidth: 1, roughness: 1.3 })));
+      paper.appendChild(g.rectangle(2, 2, w - 4, hh - 4, opts({ fill: '#ffffff', fillStyle: 'solid', strokeWidth: 1.2, roughness: 1 })));
       clear(pin); g = rough.svg(pin);
-      pin.appendChild(g.circle(9, 9, 13, opts({ fill: PINS[i % PINS.length], fillStyle: 'solid', strokeWidth: 1.1, roughness: 0.7 })));
-      pin.appendChild(g.circle(7, 7, 3.5, opts({ stroke: 'none', fill: 'rgba(255,255,255,.7)', fillStyle: 'solid' })));
-      clear(seal); g = rough.svg(seal);
-      seal.appendChild(g.circle(13, 13, 22, opts({ fill: SEAL[h.medal] || SEAL['其他'], fillStyle: 'hachure', hachureGap: 2.4, fillWeight: 1, strokeWidth: 1.2, roughness: 1 })));
-      seal.appendChild(g.circle(13, 13, 11, opts({ strokeWidth: 0.9, roughness: 0.8 })));
+      pin.appendChild(g.circle(10, 10, 15, opts({ fill: PINS[i % PINS.length], fillStyle: 'solid', strokeWidth: 1.1, roughness: 0.7 })));
+      pin.appendChild(g.circle(8, 8, 4, opts({ stroke: 'none', fill: 'rgba(255,255,255,.7)', fillStyle: 'solid' })));
     };
+    c.addEventListener('click', () => openZoom(h));
     return c;
   }
 
-  // ---------- 排版：算出一頁放得下幾張 ----------
-  function layout() {
-    const wall = $('wall'), W = wall.clientWidth, H = wall.clientHeight;
-    if (!data.length || W < 50) return;
-    const gapX = 12, gapY = 14;
-    let cw = W < 360 ? 132 : 150, ch = 108;
-    const cols = Math.max(1, Math.floor((W + gapX) / (cw + gapX)));
-    const rows = Math.max(1, Math.floor((H + gapY) / (ch + gapY)));
-    const per = cols * rows;
-    clearInterval(timer); wall.innerHTML = ''; pages = []; $('dots').innerHTML = '';
-    for (let p = 0; p * per < data.length; p++) {
-      const pg = el('div', 'page' + (p ? ' hide' : ''));
-      pg.style.gridTemplateColumns = 'repeat(' + cols + ', ' + cw + 'px)';
-      pg.style.setProperty('--cw', cw + 'px'); pg.style.setProperty('--ch', ch + 'px');
-      data.slice(p * per, (p + 1) * per).forEach((h, k) => pg.appendChild(makeCert(h, p * per + k, cw, ch)));
-      wall.appendChild(pg); pages.push(pg);
-    }
-    cur = 0;
-    pages.forEach(pg => pg.querySelectorAll('.cert').forEach(c => c._draw()));
-    if (pages.length > 1) {
-      pages.forEach((_, p) => { const d = el('i', p ? '' : 'on'); d.onclick = () => go(p); $('dots').appendChild(d); });
-      timer = setInterval(() => { if (!paused) go((cur + 1) % pages.length); }, SECONDS * 1000);
+  // 4×6 橫式：照片 3:2＋白邊。每一面放 4 張，自動選 2×2 或 4×1 排法，讓照片盡量大
+  const PER = 4, BORDER = 12;
+  function layoutPages() {
+    if (!cards.length) return;
+    const W = track.clientWidth - 70, H = track.clientHeight - 30;
+    let best = null;
+    [[2, 2], [4, 1]].forEach(([cols, rows]) => {
+      const gx = 18, gy = 18;
+      let pw = (W - gx * (cols - 1)) / cols - BORDER, ph = pw / 1.5;
+      const maxPh = (H - gy * (rows - 1)) / rows - BORDER;
+      if (ph > maxPh) { ph = maxPh; pw = ph * 1.5; }
+      if (!best || pw > best.pw) best = { cols, rows, pw, ph, gx, gy };
+    });
+    track.innerHTML = '';
+    for (let p = 0; p * PER < cards.length; p++) {
+      const pg = el('div', 'pg');
+      pg.style.gridTemplateColumns = 'repeat(' + best.cols + ', auto)';
+      pg.style.setProperty('--gx', best.gx + 'px'); pg.style.setProperty('--gy', best.gy + 'px');
+      cards.slice(p * PER, (p + 1) * PER).forEach(c => {
+        c.style.setProperty('--w', Math.round(best.pw + BORDER) + 'px'); c.style.setProperty('--h', Math.round(best.ph + BORDER) + 'px');
+        pg.appendChild(c);
+      });
+      track.appendChild(pg);
     }
   }
-  function go(p) {
-    pages[cur].classList.add('hide'); cur = p; pages[cur].classList.remove('hide');
-    [...$('dots').children].forEach((d, k) => d.className = k === cur ? 'on' : '');
-  }
-  $('wall').addEventListener('mouseenter', () => paused = true);
-  $('wall').addEventListener('mouseleave', () => paused = false);
 
   function show(list) {
-    data = list;
-    if (!list.length) { $('wall').innerHTML = '<div class="empty">榮譽榜等你來寫下第一張獎狀 ✨</div>'; return; }
-    layout();
+    data = list.filter(h => h.photo); track.innerHTML = ''; cards = [];   // 只貼有照片的
+    if (!data.length) { track.innerHTML = '<div class="empty">榮譽榜等你來貼上第一張照片 ✨</div>'; updateNav(); return; }
+    data.forEach((h, i) => cards.push(makeCard(h, i)));
+    layoutPages();
+    requestAnimationFrame(() => { cards.forEach(c => c._draw()); updateNav(); });
+    startAuto();
   }
 
-  let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { drawFrame(); layout(); }, 120); }).observe($('board'));
-  document.fonts && document.fonts.ready.then(() => { drawFrame(); layout(); });
+  // ---------- 左右滑動 ----------
+  function step() { return track.clientWidth; }
+  function atEnd() { return track.scrollLeft + track.clientWidth >= track.scrollWidth - 4; }
+  function updateNav() {
+    $('prev').disabled = track.scrollLeft <= 4;
+    $('next').disabled = !cards.length || atEnd();
+    const hide = !cards.length || track.scrollWidth <= track.clientWidth + 4;
+    $('prev').style.display = $('next').style.display = hide ? 'none' : '';
+  }
+  $('prev').onclick = () => { track.scrollBy({ left: -step(), behavior: 'smooth' }); startAuto(); };
+  $('next').onclick = () => { track.scrollBy({ left: step(), behavior: 'smooth' }); startAuto(); };
+  track.addEventListener('scroll', () => requestAnimationFrame(updateNav), { passive: true });
+  function startAuto() {
+    clearInterval(timer);
+    if (!SECONDS || cards.length < 2) return;
+    timer = setInterval(() => {
+      if (hold || $('zoom').classList.contains('on') || track.scrollWidth <= track.clientWidth + 4) return;
+      if (atEnd()) track.scrollTo({ left: 0, behavior: 'smooth' }); else track.scrollBy({ left: step(), behavior: 'smooth' });
+    }, SECONDS * 1000);
+  }
+  ['mouseenter', 'touchstart'].forEach(ev => track.addEventListener(ev, () => hold = true, { passive: true }));
+  track.addEventListener('mouseleave', () => hold = false);
+  track.addEventListener('touchend', () => setTimeout(() => hold = false, 4000), { passive: true });
+
+  // ---------- 放大檢視 ----------
+  function openZoom(h) {
+    $('zimg').src = h.photo;
+    $('zoom').classList.add('on');
+  }
+  $('zx').onclick = () => $('zoom').classList.remove('on');
+  $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') $('zoom').classList.remove('on'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('zoom').classList.remove('on'); });
+
+  let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { drawFrame(); layoutPages(); cards.forEach(c => c._draw()); updateNav(); }, 120); }).observe($('board'));
+  document.fonts && document.fonts.ready.then(() => { drawFrame(); cards.forEach(c => c._draw()); });
+  drawFrame();
 
   // 預覽用：網址加 ?demo 會顯示範例資料
   if (location.search.indexOf('demo') >= 0) {
+    const pic = c => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 4"><rect width="6" height="4" fill="' + c + '"/><circle cx="3" cy="1.5" r=".7" fill="#fff8"/><rect x="1.8" y="2.5" width="2.4" height="1.5" fill="#fff6"/></svg>');
     show([
-      { title: '全國科展 數學科 第一名', student: '928 王小明', medal: '金牌', date: '2026-11-20' },
-      { title: '數學能力競賽 佳作', student: '927 陳小安', medal: '佳作', date: '2026-11-02' },
+      { title: '全國科展 數學科 第一名', student: '928 王小明', medal: '金牌', date: '2026-11-20', photo: pic('#8fb8de') },
+      { title: '數學能力競賽 佳作', student: '927 陳小安', medal: '佳作', date: '2026-11-02', photo: pic('#e8a87c') },
       { title: '資訊學科能力競賽 銅牌', student: '928 林小華', medal: '銅牌', date: '2026-10-28' },
-      { title: '科學創意大賽 第二名', student: '927 張小涵、李小宇', medal: '銀牌', date: '2026-10-15' },
-      { title: '英語朗讀比賽 第一名', student: '928 黃小晴', medal: '金牌', date: '2026-10-08' },
-      { title: '桃園市獨立研究 優等', student: '927 吳小廷', medal: '其他', date: '2026-09-30' },
-      { title: '全國中學數學競試 金牌', student: '928 鄭小翔', medal: '金牌', date: '2026-09-20' }
+      { title: '科學創意大賽 第二名', student: '927 張小涵、李小宇', medal: '銀牌', date: '2026-10-15', photo: pic('#9ccc9c') },
+      { title: '英語朗讀比賽 第一名', student: '928 黃小晴', medal: '金牌', date: '2026-10-08', photo: pic('#c3a6d8') },
+      { title: 'a', photo: pic('#e6c86e') }, { title: 'b', photo: pic('#7fc4c0') }
     ]);
   } else {
     fetch(API)
       .then(r => r.json())
       .then(d => { if (d.ok) show(d.honors); else throw new Error(d.error); })
-      .catch(err => { $('wall').innerHTML = '<div class="empty">⚠️ 榮譽榜載入失敗，請稍後再試</div>'; console.error(err); });
+      .catch(err => { track.innerHTML = '<div class="empty">⚠️ 榮譽榜載入失敗，請稍後再試</div>'; updateNav(); console.error(err); });
   }
-  drawFrame();
 </script>
 </body>
 </html>
