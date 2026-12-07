@@ -25,11 +25,11 @@
     font-family: "Huninn", "LXGW WenKai TC", sans-serif; font-size: 3cqw; color: #8a5a2b; letter-spacing: .3cqw; }
 
   /* 左邊：照片區（一頁兩張，可左右滑） */
-  .main { position: absolute; left: 4.5%; right: 23%; top: 33%; bottom: 12%; }
+  .main { position: absolute; left: 1.5%; right: 15%; top: 30.5%; bottom: 2%; }
   .track { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
     scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .track::-webkit-scrollbar { display: none; }
-  .pg { flex: 0 0 100%; height: 100%; scroll-snap-align: start; display: grid; place-content: center; gap: var(--gy, 16px) var(--gx, 18px); }
+  .pg { flex: 0 0 100%; height: 100%; scroll-snap-align: start; display: grid; justify-content: center; align-content: start; padding-top: 0.6cqw; gap: var(--gy, 16px) var(--gx, 18px); }
 
   .card { position: relative; width: var(--w, 300px); height: var(--h, 200px); padding: 7px; display: flex;
     transform: rotate(var(--rot)); cursor: zoom-in; }
@@ -47,12 +47,12 @@
   .nav[disabled] { opacity: .25; cursor: default; }
 
   /* 右邊：其他照片，可上下滑 */
-  .side { position: absolute; right: 5.5%; width: 15%; top: 31%; bottom: 27%; display: flex; flex-direction: column; align-items: center; }
-  .hint { flex: none; font-size: max(10px, 1.2cqw); color: #8a6a4a; margin-bottom: .6cqw; white-space: nowrap; }
+  .side { position: absolute; right: 4%; width: 10.5%; top: 31%; bottom: 27%; display: flex; flex-direction: column; align-items: center; }
+  .hint { flex: none; font-size: max(10px, 1.05cqw); color: #8a6a4a; margin-bottom: .6cqw; white-space: nowrap; }
   .thumbs { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overflow-x: hidden; padding: 4px 6px 10px; scrollbar-width: thin; scrollbar-color: #d9bf9c transparent;
     display: flex; flex-direction: column; gap: 1cqw; align-items: center;
     -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
-  .thumb { flex: 0 0 auto; width: 76%; aspect-ratio: 1.414; padding: 3px; background: #fff; border: 0; cursor: pointer; border-radius: 2px;
+  .thumb { flex: 0 0 auto; width: 94%; aspect-ratio: 1.414; padding: 3px; background: #fff; border: 0; cursor: pointer; border-radius: 2px;
     box-shadow: 1px 2px 3px rgba(91,70,54,.3); opacity: .7; transition: opacity .2s, transform .2s; transform: rotate(var(--rot)); }
   .thumb span { display: block; width: 100%; height: 100%; background: #ede3d1 center / cover no-repeat; }
   .thumb:hover { opacity: 1; }
@@ -140,23 +140,23 @@
   // A4 橫式照片＋白邊；一頁兩張，自動選左右或上下排（這張底圖通常是左右並排）
   function layoutPages() {
     if (!cards.length) return;
-    const W = track.clientWidth - 50, H = track.clientHeight - 12;
-    let best = null;
-    [[2, 1], [1, 2]].forEach(([cols, rows]) => {
-      const gx = Math.max(14, W * 0.04), gy = 14;
-      let pw = (W - gx * (cols - 1)) / cols - BORDER, ph = pw / RATIO;
-      const maxPh = (H - gy * (rows - 1)) / rows - BORDER;
-      if (ph > maxPh) { ph = maxPh; pw = ph * RATIO; }
-      if (!best || pw > best.pw) best = { cols, pw, ph, gx, gy };
-    });
+    const W = track.clientWidth - 16, H = track.clientHeight - 8;
+    // 兩張左右並排、不互相遮住（右邊那張稍微低一點），讓照片盡量大
+    const gap = 12;
+    let pw = (W - gap) / 2 - BORDER, ph = pw / RATIO;
+    if (ph > H - BORDER) { ph = H - BORDER; pw = ph * RATIO; }
+    const cw = Math.round(pw + BORDER), chh = Math.round(ph + BORDER);
     const keep = track.scrollLeft / Math.max(1, track.clientWidth);
     track.innerHTML = '';
     for (let p = 0; p * PER < cards.length; p++) {
       const pg = el('div', 'pg');
-      pg.style.gridTemplateColumns = 'repeat(' + best.cols + ', auto)';
-      pg.style.setProperty('--gx', best.gx + 'px'); pg.style.setProperty('--gy', best.gy + 'px');
-      cards.slice(p * PER, (p + 1) * PER).forEach(c => {
-        c.style.setProperty('--w', Math.round(best.pw + BORDER) + 'px'); c.style.setProperty('--h', Math.round(best.ph + BORDER) + 'px');
+      pg.style.gridTemplateColumns = 'repeat(' + Math.min(PER, cards.length - p * PER) + ', auto)';
+      pg.style.setProperty('--gx', '0px'); pg.style.setProperty('--gy', '0px');
+      cards.slice(p * PER, (p + 1) * PER).forEach((c, k) => {
+        c.style.setProperty('--w', cw + 'px'); c.style.setProperty('--h', chh + 'px');
+        c.style.marginLeft = k ? gap + 'px' : '0';
+        c.style.marginTop = k ? Math.round(Math.max(0, Math.min(H - chh, chh * 0.12))) + 'px' : '0';
+        c.style.zIndex = k ? 2 : 1;
         pg.appendChild(c);
       });
       track.appendChild(pg);
@@ -175,7 +175,7 @@
       box.appendChild(b);
     });
     $('side').style.display = data.length > PER ? '' : 'none';
-    $('main').style.right = data.length > PER ? '23%' : '4.5%';
+    $('main').style.right = data.length > PER ? '15%' : '1.5%';
   }
   let lastPage = -1;
   function markThumbs() {
