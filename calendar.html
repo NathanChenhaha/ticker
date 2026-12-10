@@ -69,6 +69,8 @@
   .note .item b { font-size: 17px; padding: 0 3px; background: linear-gradient(transparent 30%, var(--mk) 30%, var(--mk) 88%, transparent 88%); }
   .note .meta { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
   .note .desc { font-size: 15px; margin-top: 3px; white-space: pre-wrap; }
+  .note .go { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 700; color: #b45309; text-decoration: none; border-bottom: 2px dashed #f59e0b; }
+  .note .go:hover { color: #92400e; }
   .note .x { position: absolute; top: 6px; right: 10px; border: 0; background: none; font: inherit; font-size: 20px; cursor: pointer; color: var(--ink-soft); }
 
   .status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); font-size: 16px; }
@@ -216,6 +218,7 @@
       meta.textContent = (e.tag ? e.tag + '｜' : '') + (e.start === e.end ? fmt(e.start) : fmt(e.start) + ' ～ ' + fmt(e.end));
       it.appendChild(meta);
       if (e.note) { const ds = document.createElement('div'); ds.className = 'desc'; ds.textContent = e.note; it.appendChild(ds); }
+      if (e.url) { const go = document.createElement('a'); go.className = 'go'; go.href = e.url; go.target = '_blank'; go.rel = 'noopener'; go.textContent = '看詳細內容 ›'; it.appendChild(go); }
       note.appendChild(it);
     });
     $('pop').classList.add('show');
